@@ -1,7 +1,20 @@
+"""
+Assertion helpers for validating inputs and outputs throughout the equalization pipeline.
+"""
+
 from typing import List, Tuple
 
 
 def assert_simultaneous_insertion(A0: str, B0: str, A1: str, B1: str) -> None:
+    """
+    Assert that (A1, B1) is obtained from (A0, B0) by simultaneous insertion.
+
+    (A0, B0) must appear as matched subsequences at the same positions in (A1, B1).
+
+    Args:
+        A0, B0: original strings.
+        A1, B1: strings after insertion.
+    """
     assert len(A0) == len(B0) and len(A1) == len(B1)
 
     ind = 0
@@ -14,6 +27,13 @@ def assert_simultaneous_insertion(A0: str, B0: str, A1: str, B1: str) -> None:
 
 
 def assert_cyclic_with_offset(A: str, B: str, offset: int) -> None:
+    """
+    Assert that B is the cyclic rotation of A by offset (A[i] == B[(i + offset) % n]).
+
+    Args:
+        A, B: strings of equal length.
+        offset: rotation amount.
+    """
     assert isinstance(A, str) and isinstance(B, str)
     n = len(A)
     assert len(B) == n
@@ -28,6 +48,12 @@ def assert_cyclic_with_offset(A: str, B: str, offset: int) -> None:
 
 
 def assert_cyclic(A: str, B: str) -> None:
+    """
+    Assert that B is some cyclic rotation of A.
+
+    Args:
+        A, B: strings of equal length.
+    """
     assert isinstance(A, str) and isinstance(B, str)
     n = len(A)
     assert len(B) == n
@@ -37,6 +63,12 @@ def assert_cyclic(A: str, B: str) -> None:
 
 
 def assert_ABseq(seq: str) -> None:
+    """
+    Assert that seq is a valid AB-sequence.
+
+    Args:
+        seq: string to validate.
+    """
     assert isinstance(seq, str)
     cntr = 0
     for letter in seq:
@@ -50,6 +82,12 @@ def assert_ABseq(seq: str) -> None:
 
 
 def assert_ABXseq(seq: str) -> None:
+    """
+    Assert that seq is a valid ABX-sequence.
+
+    Args:
+        seq: string to validate.
+    """
     assert isinstance(seq, str)
     cntr = 0
     for letter in seq:
@@ -65,6 +103,12 @@ def assert_ABXseq(seq: str) -> None:
 
 
 def assert_ABXOseq(seq: str) -> None:
+    """
+    Assert that seq is a valid ABXO-sequence.
+
+    Args:
+        seq: string to validate.
+    """
     assert isinstance(seq, str)
     cntr = 0
     for letter in seq:
@@ -80,6 +124,12 @@ def assert_ABXOseq(seq: str) -> None:
 
 
 def assert_seqST(seq: str) -> None:
+    """
+    Assert that seq has its starter at position 0.
+
+    Args:
+        seq: an ABX-sequence to validate.
+    """
     cntr = 0
     if seq[0] == "X":
         cntr += 1
@@ -95,6 +145,12 @@ def assert_seqST(seq: str) -> None:
 
 
 def assert_intervals(intervals: List[Tuple[int, int]]) -> None:
+    """
+    Assert that intervals is a valid non-nesting interval list sorted by ending position.
+
+    Args:
+        intervals: list of (start, end) pairs to validate.
+    """
     start_cu = -1
     end_cu = -1
     for interval in intervals:
@@ -110,6 +166,12 @@ def assert_intervals(intervals: List[Tuple[int, int]]) -> None:
 
 
 def assert_compatible_binary(U: str, V: str) -> None:
+    """
+    Assert that U and V are compatible binary strings.
+
+    Args:
+        U, V: strings to validate.
+    """
     assert isinstance(U, str) and isinstance(V, str)
     for letter in U:
         assert letter in ["0", "1"]
@@ -122,6 +184,16 @@ def assert_compatible_binary(U: str, V: str) -> None:
 
 
 def assert_valid_equalization(U: str, V: str, U1: str, V1: str) -> None:
+    """
+    Assert that (U1, V1) is a valid equalization of (U, V).
+
+    Checks that U, V are compatible binary strings, U1 and V1 are cyclic of each other,
+    and (U1, V1) is obtained from (U, V) by simultaneous insertion.
+
+    Args:
+        U, V: original compatible binary strings.
+        U1, V1: equalized binary strings to validate.
+    """
     assert_compatible_binary(U, V)
     assert_cyclic(U1, V1)
     assert_simultaneous_insertion(U, V, U1, V1)

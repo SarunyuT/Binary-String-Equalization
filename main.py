@@ -1,4 +1,5 @@
-from tools import cyclic_equalizer, original_index
+from equalization import cyclic_equalizer
+from util import original_index_pointer
 from asserts import (
     assert_valid_equalization,
     assert_cyclic_with_offset,
@@ -16,5 +17,5 @@ print(v1)
 assert_valid_equalization(u, v, u1, v1)
 assert_cyclic_with_offset(u1, v1, offset)
 
-print(original_index(u, v, u1, v1))
+print(original_index_pointer(u, v, u1, v1))
 print("offset is", offset)

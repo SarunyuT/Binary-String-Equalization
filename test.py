@@ -1,16 +1,27 @@
 import pytest
-from util import *
+from asserts import *
 from main import *
 import random
 
+def test_simultaneous_insertion_pos():
+    test_suit = [("01", "10", "001","010"), ("01", "10", "0011","0101"), ("101", "011", "101","011")]
+    for u,v,u1,v1 in test_suit:
+        assert_simultaneous_insertion(u,v,u1,v1)
+    
+def test_simultaneous_insertion_neg():
+    test_suit = [("01", "10", "001","001"), ("01", "10", "0111","0101"), ("101", "011", "100","011")]
+    for u,v,u1,v1 in test_suit:
+        with pytest.raises(AssertionError):
+            print(u,v,u1,v1)
+            assert_simultaneous_insertion(u,v,u1,v1)
 
-def test_util_is_cyclic_pos():
+def test_cyclic_pos():
     assert_cyclic("10110", "11010")
     assert_cyclic("11100", "11100")
     assert_cyclic("00101", "01010")
 
 
-def test_util_is_cyclic_neg():
+def test_cyclic_neg():
     with pytest.raises(AssertionError):
         assert_cyclic("01110", "11010")
     with pytest.raises(AssertionError):
@@ -37,7 +48,7 @@ def test_AB_seq_neg():
 def test_begin_starter_pos():
     for seq in ["ABBAAB", "AB", "BA", "BBAAAABABB"]:
         new_seq, ind = starter_finder_ABseq(seq)
-        assert_ABseq_initial_starter(new_seq)
+        assert_seqST(new_seq)
         assert_cyclic_with_offset(seq, new_seq, -ind)
 
 
@@ -47,7 +58,7 @@ def test_begin_starter_neg():
         noise = random.choice([-1, 1])
 
         with pytest.raises(AssertionError):
-            assert_ABseq_initial_starter("ABB" + new_seq + "AAB")
+            assert_seqST("ABB" + new_seq + "AAB")
 
         with pytest.raises(AssertionError):
             assert_cyclic_with_offset(seq, new_seq, -ind + noise)
@@ -55,21 +66,20 @@ def test_begin_starter_neg():
 
 def test_interval_pos():
     for seq in ["ABAABB", "AB", "AABAABBABB"]:
-        intervals = get_intervals_ABseq(seq)
-        assert_intervals(seq, intervals)
-    assert_intervals("ABAABB", [(0, 1), (2, 4), (3, 5)])
+        intervals = ABXseqST_get_interval(seq)
+        assert_intervals(intervals)
+    assert_intervals([(0, 1), (2, 4), (3, 5)])
 
 
 def test_interval_neg():
     with pytest.raises(AssertionError):
-        assert_intervals("ABAABB", [(0, 1), (2, 3), (4, 5)])
+        assert_intervals([(0, 1), (2, 3), (0, 5)])
     with pytest.raises(AssertionError):
-        assert_intervals("ABAABB", [(0, 1), (2, 5), (3, 4)])
+        assert_intervals([(0, 1), (2, 5), (3, 4)])
     with pytest.raises(AssertionError):
-        assert_intervals("AB", [(0, 0)])
+        assert_intervals([(0, 0)])
     with pytest.raises(AssertionError):
-        assert_intervals("AB", [(1, 0)])
-
+        assert_intervals([(1, 0)])
 
 
 def test_ABX_solver():
@@ -78,3 +88,21 @@ def test_ABX_solver():
         U,V = decoder(valid_ABXseqST)
         assert_cyclic(U, V)
         assert_cyclic_with_offset(U, V, -jump)
+
+def test_compatible_binary_pos():
+    assert_compatible_binary("11000", "00101")
+    assert_compatible_binary("0", "0")
+    assert_compatible_binary("10", "01")
+    assert_compatible_binary("101", "101")
+    assert_compatible_binary("1010", "1001")
+
+
+def test_compatible_binary_neg():
+    with pytest.raises(AssertionError):
+        assert_compatible_binary("110001", "001010")
+    with pytest.raises(AssertionError):
+        assert_compatible_binary("01", "00")
+    with pytest.raises(AssertionError):
+        assert_compatible_binary("1", "0")
+    with pytest.raises(AssertionError):
+        assert_compatible_binary("1001", "1011")

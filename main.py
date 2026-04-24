@@ -1,41 +1,84 @@
 from typing import Tuple, List
-from util import *
+from asserts import *
 from collections import deque
 import numpy as np
 
+def encoder(U: str, V: str) -> str:
+    assert assert_compatible_binary(U, V)
 
-def starter_finder_ABseq(seq: str) -> Tuple[str, int]:
-    assert_ABseq(seq)
+    new_seq = []
+    for i in range(len(U)):
+        if U[i] == "0" and V[i] == "0":
+            new_seq.append("O")
+        elif U[i] == "1" and V[i] == "1":
+            new_seq.append("X")
+        elif U[i] == "0" and V[i] == "1":
+            new_seq.append("A")
+        elif U[i] == "1" and V[i] == "0":
+            new_seq.append("B")
+    return "".join(new_seq)
+
+
+def decoder(seq: str) -> Tuple[str, str]:
+    assert_ABXOseq(seq)
+    U = []
+    V = []
+
+    for letter in seq:
+        if letter == "O":
+            U.append("0")
+            V.append("0")
+
+        if letter == "X":
+            U.append("1")
+            V.append("1")
+
+        if letter == "A":
+            U.append("0")
+            V.append("1")
+
+        if letter == "B":
+            U.append("1")
+            V.append("0")
+
+    return "".join(U), "".join(V)
+
+
+def starter_finder_ABseq(ABseq: str) -> Tuple[str, int]:
+    assert_ABseq(ABseq)
 
     cntr = 0
     cntr_list = []
 
-    for letter in seq:
+    for letter in ABseq:
         cntr += 1 if letter == "A" else -1
         cntr_list.append(cntr)
 
-    start_index = (cntr_list.index(min(cntr_list)) + 1) % len(seq)
+    start_index = (cntr_list.index(min(cntr_list)) + 1) % len(ABseq)
 
-    return seq[start_index:] + seq[0:start_index], start_index
+    return ABseq[start_index:] + ABseq[0:start_index], start_index
 
+def ABXseq_to_ABXseqST(ABX_seq: str) -> Tuple[str, int]:
+    assert_ABXseq(ABX_seq)
 
-# def get_intervals_ABseq(seq: str) -> List[Tuple[int, int]]:
-#     assert_ABseq_initial_starter(seq)
+    AB_seq = []
+    mapAB_ABX = []
+    for ABX_ind, letter in enumerate(ABX_seq):
+        if letter == "X":
+            AB_seq.extend(["B","A"])
+            mapAB_ABX.extend([ABX_ind, ABX_ind])
+        else:
+            AB_seq.append(letter)
+            mapAB_ABX.append(ABX_ind)
+    
+    ABseq = "".join(AB_seq)
+    ABseqST, AB_start_ind = starter_finder_ABseq(ABseq)
 
-#     n = len(seq)
-#     output = []
-#     queue = deque()
-#     for i in range(n):
-#         if seq[i] == "A":
-#             queue.append(i)
-#         if seq[i] == "B":
-#             ind = queue.popleft()
-#             output.append((ind, i))
-
-#     return output
-
+    ABX_start_ind = mapAB_ABX[AB_start_ind]
+    return ABX_seq[ABX_start_ind:] + ABX_seq[:ABX_start_ind], ABX_start_ind
 
 def insert_negative_interval_solver(n: int, intervals) -> List[int]:
+    assert_intervals(intervals)
     output: List[int] = [0] * n
     output[0] = 0
     cur_interval_ind = 0
@@ -54,6 +97,7 @@ def insert_negative_interval_solver(n: int, intervals) -> List[int]:
 def insert_normalizer_interval_solver(
     n: int, intervals: List[Tuple[int, int]]
 ) -> List[List[int]]:
+    assert(intervals)
 
     output = []
     for positive_ind in range(n):
@@ -79,105 +123,11 @@ def insert_normalizer_interval_solver(
     return output
 
 
-# def ABseqST_insertion_solver(seq: str) -> Tuple[str, int]:
-#     assert_ABseq_initial_starter(seq)
-#     intervals = get_intervals_ABseq(seq)
-#     n = len(seq)
-#     base = np.array(insert_negative_interval_solver(n, intervals))
-#     normalizer = np.array(insert_normalizer_interval_solver(n, intervals))
 
-#     n = len(seq)
-#     jump = 1
-
-#     positive_insertion = base.copy()
-
-#     for ind in range(n):
-#         cur_insert = positive_insertion[ind]
-#         if cur_insert < 0:
-#             positive_insertion -= cur_insert * normalizer[ind]
-#             jump -= cur_insert
-
-#     new_str = []
-#     for ind in range(n):
-#         new_str.extend(["O"] * positive_insertion[ind])
-#         new_str.append(seq[ind])
-
-#     return "".join(new_str), jump
-
-
-# def ABseq_solver(seq: str) -> Tuple[str, int]:
-#     first_start_seq, start_ind = starter_finder_ABseq(seq)
-
-#     valid_first_start_seq, jump = ABseqST_insertion_solver(first_start_seq)
-#     valid_ABseq = (
-#         valid_first_start_seq[-start_ind:] + valid_first_start_seq[:-start_ind]
-#     )
-
-#     return valid_ABseq, -jump
-
-
-def encoder(U: str, V: str) -> str:
-    assert assert_compatible_binary(U, V)
-
-    new_seq = []
-    for i in range(len(U)):
-        if U[i] == "0" and V[i] == "0":
-            new_seq.append("O")
-        elif U[i] == "1" and V[i] == "1":
-            new_seq.append("X")
-        elif U[i] == "0" and V[i] == "1":
-            new_seq.append("A")
-        elif U[i] == "1" and V[i] == "0":
-            new_seq.append("B")
-    return "".join(new_seq)
-
-
-def decoder(seq: str) -> Tuple[str, str]:
-    assert_valid_ABXO_seq(seq)
-    U = []
-    V = []
-
-    for letter in seq:
-        if letter == "O":
-            U.append("0")
-            V.append("0")
-
-        if letter == "X":
-            U.append("1")
-            V.append("1")
-
-        if letter == "A":
-            U.append("0")
-            V.append("1")
-
-        if letter == "B":
-            U.append("1")
-            V.append("0")
-
-    return "".join(U), "".join(V)
-
-
-def ABXseq_to_ABXseqST(ABX_seq: str) -> Tuple[str, int]:
-    
-    assert_ABXseq(ABX_seq)
-    AB_seq = []
-    mapAB_ABX = []
-    for ABX_ind, letter in enumerate(ABX_seq):
-        if letter == "X":
-            AB_seq.extend(["B","A"])
-            mapAB_ABX.extend([ABX_ind, ABX_ind])
-        else:
-            AB_seq.append(letter)
-            mapAB_ABX.append(ABX_ind)
-    
-    ABseq = "".join(AB_seq)
-    ABseqST, AB_start_ind = starter_finder_ABseq(ABseq)
-
-    ABX_start_ind = mapAB_ABX[AB_start_ind]
-    return ABX_seq[ABX_start_ind:] + ABX_seq[:ABX_start_ind], ABX_start_ind
 
 def ABXseqST_get_interval(ABXseqST: str) -> List[Tuple[int,int]]:
-    assert_ABXseqST(ABXseqST)
+    assert_ABXseq(ABXseqST)
+    assert_seqST(ABXseqST)
 
     n = len(ABXseqST)
     output = []
@@ -201,7 +151,8 @@ def ABXseqST_get_interval(ABXseqST: str) -> List[Tuple[int,int]]:
     return output
 
 def ABXseqST_insertion_solver(ABXseqST: str) -> Tuple[str, int]:
-    assert_ABXseqST(ABXseqST)
+    assert_ABXseq(ABXseqST)
+    assert_seqST(ABXseqST)
     intervals = ABXseqST_get_interval(ABXseqST)
     n = len(ABXseqST)
 
@@ -227,6 +178,7 @@ def ABXseqST_insertion_solver(ABXseqST: str) -> Tuple[str, int]:
     return "".join(new_str), jump
 
 def ABXseq_solver(ABXseq: str) -> Tuple[str, int]:
+    assert_ABXseq(ABXseq)
     ABXseqST, start_ind = ABXseq_to_ABXseqST(ABXseq)
 
     valid_ABXseqST, jump = ABXseqST_insertion_solver(ABXseqST)
@@ -247,6 +199,7 @@ def ABXseq_solver(ABXseq: str) -> Tuple[str, int]:
     return valid_ABXseq, jump
 
 def ABXOseq_solver(ABXOseq: str) -> Tuple[str, int]:
+    assert_ABXOseq(ABXOseq)
     max_consecutive_O = 0
     ABXseq = []
     cntr = 0
@@ -268,6 +221,7 @@ def ABXOseq_solver(ABXOseq: str) -> Tuple[str, int]:
     return valid_ABXOseq, jump * (max_consecutive_O+1)
 
 def cyclic_equalizer(U: str, V: str) -> Tuple[str, str, int]:
+    assert_compatible_binary(U,V)
     ABXOseq = encoder(U,V)
     valid_ABXOseq, jump = ABXOseq_solver(ABXOseq)
     U1,V1 = decoder(valid_ABXOseq)

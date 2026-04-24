@@ -27,15 +27,8 @@ def assert_cyclic(A: str, B: str) -> None:
     n = len(A)
     assert len(B) == n
 
-    is_cyclic = False
-    for i in range(n):
-        try:
-            assert_cyclic_with_offset(A,B,i)
-            is_cyclic = True
-            break
-        except:
-            pass
-    assert is_cyclic
+    AA = A + A
+    assert B in AA
 
 def assert_ABseq(seq: str) -> None:
     assert isinstance(seq, str)
@@ -63,8 +56,21 @@ def assert_ABXseq(seq: str) -> None:
             assert False
     assert cntr == 0
 
-def assert_ABseq_initial_starter(seq: str) -> None:
-    assert_ABseq(seq)
+def assert_ABXOseq(seq: str) -> None:
+    assert isinstance(seq, str)
+    cntr = 0
+    for letter in seq:
+        if letter == "A":
+            cntr += 1
+        elif letter == "B":
+            cntr -= 1
+        elif letter == "X" or letter == "O":
+            continue
+        else:
+            assert False
+    assert cntr == 0
+
+def assert_seqST(seq: str) -> None:
     cntr = 0
     for letter in seq:
         if letter == "A":
@@ -73,23 +79,7 @@ def assert_ABseq_initial_starter(seq: str) -> None:
             cntr -= 1
         assert cntr >= 0
 
-def assert_ABXseqST(seq: str) -> None:
-    assert_ABXseq(seq)
-    cntr = 0
-    if seq[0] == "X":
-        cntr += 1
-    for letter in seq:
-        if letter == "A":
-            cntr += 1
-        elif letter == "B":
-            cntr -= 1
-        assert cntr >= 0
-    if seq[0] == "X":
-        cntr -= 1
-
-def assert_intervals(seq: str, intervals: List[Tuple[int,int]])->None:
-    assert_ABseq(seq)
-    n = len(seq)
+def assert_intervals(intervals: List[Tuple[int,int]])->None:
     start_cu = -1
     end_cu = -1
     for interval in intervals:
@@ -97,21 +87,12 @@ def assert_intervals(seq: str, intervals: List[Tuple[int,int]])->None:
         start,end = interval
         assert end > end_cu 
         assert start > start_cu
-        assert seq[start] == "A" and seq[end] == "B"
+        assert start < end
 
         end_cu = end
         start_cu = start
     return
 
-def assert_insert_zero_ABseq_solver(seq: str, intervals: List[Tuple[int,int]], insertion: List[int]) -> None:
-    assert_ABseq(seq)
-    assert_intervals(seq, intervals)
-
-    for interval in intervals:
-        start,end = interval
-        assert sum(insertion[start+1:end+1]) == 0
-        
-    return
 
 def assert_compatible_binary(U: str, V: str) -> None:
     assert isinstance(U,str) and isinstance(V, str)
@@ -125,9 +106,7 @@ def assert_compatible_binary(U: str, V: str) -> None:
     assert len(U) == len(V)
     assert U.count("1") == V.count("1")
 
-def assert_valid_ABXO_seq(seq: str) -> None:
-    assert isinstance(seq,str)
-
-    for letter in seq:
-        assert letter in ["A", "B", "X", "O"]
-    
+def assert_valid_equalization(U: str, V: str, U1: str, V1: str) -> None:
+    assert_compatible_binary(U,V)
+    assert_cyclic(U1,V1)
+    assert_simultaneous_insertion(U,V,U1,V1)

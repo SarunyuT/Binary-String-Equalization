@@ -123,9 +123,9 @@ def assert_ABXOseq(seq: str) -> None:
     assert cntr == 0
 
 
-def assert_seqST(seq: str) -> None:
+def assert_seqV(seq: str) -> None:
     """
-    Assert that seq has its starter at position 0.
+    Assert that seq has its valley at position 0.
 
     Args:
         seq: an ABX-sequence to validate.
@@ -144,18 +144,18 @@ def assert_seqST(seq: str) -> None:
     assert cntr == 0
 
 
-def assert_intervals(intervals: List[Tuple[int, int]]) -> None:
+def assert_intleave_arcs(arcs: List[Tuple[int, int]]) -> None:
     """
-    Assert that intervals is a valid non-nesting interval list sorted by ending position.
+    Assert that it is a squence interleaving arcs sorted by ending position.
 
     Args:
-        intervals: list of (start, end) pairs to validate.
+        arcs: list of (start, end) pairs to validate.
     """
     start_cu = -1
     end_cu = -1
-    for interval in intervals:
-        assert len(interval) == 2
-        start, end = interval
+    for arc in arcs:
+        assert len(arc) == 2
+        start, end = arc
         assert end > end_cu
         assert start > start_cu
         assert start < end
@@ -167,7 +167,7 @@ def assert_intervals(intervals: List[Tuple[int, int]]) -> None:
 
 def assert_compatible_binary(U: str, V: str) -> None:
     """
-    Assert that U and V are compatible binary strings.
+    Assert that U and V are compatible binary strings. (have the same hamming weight)
 
     Args:
         U, V: strings to validate.
@@ -183,9 +183,9 @@ def assert_compatible_binary(U: str, V: str) -> None:
     assert U.count("1") == V.count("1")
 
 
-def assert_valid_equalization(U: str, V: str, U1: str, V1: str) -> None:
+def assert_compatible_equalization(U: str, V: str, U1: str, V1: str) -> None:
     """
-    Assert that (U1, V1) is a valid equalization of (U, V).
+    Assert that (U1, V1) is a compatible equalization of (U, V).
 
     Checks that U, V are compatible binary strings, U1 and V1 are cyclic of each other,
     and (U1, V1) is obtained from (U, V) by simultaneous insertion.

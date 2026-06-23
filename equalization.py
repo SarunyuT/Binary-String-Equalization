@@ -1,12 +1,8 @@
 """
 Helper functions for the cyclic equalization algorithm.
-
-Implements the encoding/decoding between binary strings and ABXO-sequences,
-the starter-finding and O-insertion pipeline, and the top-level cyclic_equalizer.
-Notation (ABXO-sequence, AB-sequence, seqST, etc.) follows the paper.
 """
 
-from typing import Tuple, List, Generator
+from typing import Tuple, List
 from collections import deque
 import numpy as np
 from asserts import *
@@ -14,13 +10,7 @@ from asserts import *
 
 def encoder(u: str, v: str) -> str:
     """
-    Transform two compatible binary strings u,v into ABXO-sequence.
-
-    Two binary strings are compatible if they have the same length and same count of zero's and one's
-
-    Its corresponding ABXO sequence contains only A,B,X,or O. The operation is character-wise.
-    For each index i, ABXOseq[i] is "O" if both of u[i] and v[i] are zero; is "X" if both are one,
-    "A" if only u[i] is zero, and "B" if only v[i] is zero.
+    Transform two compatible binary strings u,v into ABXO-sequence, as defined in the paper.
 
     Args:
         u, v: compatible binary strings.
@@ -52,8 +42,6 @@ def encoder(u: str, v: str) -> str:
 def decoder(seq: str) -> Tuple[str, str]:
     """
     Inverse of encoder: transform an ABXO-sequence back into two compatible binary strings.
-
-    Each character maps character-wise: "O" → (0,0), "X" → (1,1), "A" → (0,1), "B" → (1,0).
 
     Args:
         seq: a string containing only the characters A, B, X, O.
@@ -89,23 +77,20 @@ def decoder(seq: str) -> Tuple[str, str]:
     return "".join(u), "".join(v)
 
 
-def starter_finder_ABseq(ABseq: str) -> Tuple[str, int]:
+def valley_finder_ABseq(ABseq: str) -> Tuple[str, int]:
     """
-    Find the starter index in an AB sequence and return its cyclic shift.
-
-    The starter is an index such that, when reading onward from that position (cyclically),
-    every prefix has at least as many A's as B's.
+    Find the valley index in an AB sequence and return its cyclic shift.
 
     Args:
         ABseq: An AB-sequence
 
     Returns:
-        A tuple (shifted, start_index) where shifted is the cyclic rotation of ABseq
-        beginning at start_index, and start_index is the position of the starter in
+        A tuple (shifted, valley_index) where shifted is the cyclic rotation of ABseq
+        beginning at valley_index, and valley_index is the position of a valley in
         the original string.
 
     Example:
-        >>> starter_finder_ABseq("BAAB")
+        >>> valley_finder_ABseq("BAAB")
         ('AABB', 1)
     """
     assert_ABseq(ABseq)
@@ -117,29 +102,25 @@ def starter_finder_ABseq(ABseq: str) -> Tuple[str, int]:
         cntr += 1 if letter == "A" else -1
         cntr_list.append(cntr)
 
-    start_index = (cntr_list.index(min(cntr_list)) + 1) % len(ABseq)
+    valley_index = (cntr_list.index(min(cntr_list)) + 1) % len(ABseq)
 
-    return ABseq[start_index:] + ABseq[0:start_index], start_index
+    return ABseq[valley_index:] + ABseq[0:valley_index], valley_index
 
 
-def ABXseq_to_ABXseqST(ABX_seq: str) -> Tuple[str, int]:
+def ABXseq_to_ABXseqV(ABX_seq: str) -> Tuple[str, int]:
     """
-    Given an ABX-sequence, shift it so that the starter is at the beginning.
-
-    The starter is an index such that, when reading cyclically onward from that position and
-    expanding each "X" to "BA" (except "X" at the first position, which expands to "A" with
-    "B" appended at the end of the AB-sequence), every prefix has at least as many A's as B's.
+    Given an ABX-sequence, shift it so that the valley is at the beginning.
 
     Args:
         ABX_seq: an ABX-sequence.
 
     Returns:
-        A tuple (shifted, start_index) where shifted is the cyclic rotation of ABX_seq
-        beginning at start_index, and start_index is the position of the starter in
+        A tuple (shifted, valley_index) where shifted is the cyclic rotation of ABX_seq
+        beginning at valley_index, and valley_index is the position of the valley in
         the original sequence.
 
     Example:
-        >>> ABXseq_to_ABXseqST("ABX")
+        >>> ABXseq_to_ABXseqV("ABX")
         ('XAB', 2)
     """
     assert_ABXseq(ABX_seq)
@@ -155,35 +136,30 @@ def ABXseq_to_ABXseqST(ABX_seq: str) -> Tuple[str, int]:
             mapAB_ABX.append(ABX_ind)
 
     ABseq = "".join(AB_seq)
-    _, AB_start_ind = starter_finder_ABseq(ABseq)
+    _, AB_valley_ind = valley_finder_ABseq(ABseq)
 
-    ABX_start_ind = mapAB_ABX[AB_start_ind]
-    return ABX_seq[ABX_start_ind:] + ABX_seq[:ABX_start_ind], ABX_start_ind
+    ABX_valley_ind = mapAB_ABX[AB_valley_ind]
+    return ABX_seq[ABX_valley_ind:] + ABX_seq[:ABX_valley_ind], ABX_valley_ind
 
 
-def ABXseqST_get_interval(ABXseqST: str) -> List[Tuple[int, int]]:
+def ABXseqV_get_arcs(ABXseqV: str) -> List[Tuple[int, int]]:
     """
-    Return the non-nesting interval matching of an ABX-seq with a starter at the beginning.
-
-    Each interval (start, end) pairs a position carrying 'A' or 'X' with a position carrying
-    'B' or 'X': every 'A' opens exactly one interval, every 'B' closes exactly one interval,
-    and every 'X' simultaneously closes one interval and opens another. No interval is strictly
-    contained inside another. The list is sorted by ending position.
+    Return the interleaving arcs matching of an ABX-seq with a valley at the beginning.
 
     Args:
-        ABXseqST: an ABX-seq with a starter at the beginning.
+        ABXseqV: an ABX-seq with a valley at the beginning.
 
     Returns:
-        A list of (start, end) index pairs representing the interval matching.
+        A list of (start, end) index pairs representing the arc matching.
 
     Example:
-        >>> ABXseqST_get_interval("XAB")
+        >>> ABXseqV_get_arc("XAB")
         [(0, 2), (1, 3)]
     """
-    assert_ABXseq(ABXseqST)
-    assert_seqST(ABXseqST)
+    assert_ABXseq(ABXseqV)
+    assert_seqV(ABXseqV)
 
-    n = len(ABXseqST)
+    n = len(ABXseqV)
     output = []
     start_queue = deque()
 
@@ -191,72 +167,72 @@ def ABXseqST_get_interval(ABXseqST: str) -> List[Tuple[int, int]]:
         if i == 0:
             start_queue.append(i)
         else:
-            if ABXseqST[i] in ["B", "X"]:
+            if ABXseqV[i] in ["B", "X"]:
                 start = start_queue.popleft()
                 output.append((start, i))
 
-            if ABXseqST[i] in ["A", "X"]:
+            if ABXseqV[i] in ["A", "X"]:
                 start_queue.append(i)
 
-    if ABXseqST[0] == "X":
+    if ABXseqV[0] == "X":
         start = start_queue.popleft()
         output.append((start, n))
 
     return output
 
 
-def insert_negative_interval_solver(n: int, intervals) -> List[int]:
+def particular_arc_solver(n: int, arcs) -> List[int]:
     """
-    Solve for the O-insertion counts (possibly negative) such that each interval contains 0 characters.
+    Solve for the O-insertion counts (possibly negative) such that each arc contains 0 characters.
 
     Args:
         n: length of the output list.
-        intervals: non-nesting interval matching sorted by ending position.
+        arcs: sorted interleaving arcs.
 
     Returns:
         A list of n integers where entry i is the number of O's to insert before position i.
-        Values may be negative; combine with insert_normalizer_interval_solver to get a valid
+        Values may be negative; combine with insert_normalizer_arc_solver to get a compatible
         non-negative solution.
 
     Example:
-        >>> insert_negative_interval_solver(4, [(0, 3)])
+        >>> particular_arc_solver(4, [(0, 3)])
         [0, 0, 0, -2]
     """
-    assert_intervals(intervals)
+    assert_intleave_arcs(arcs)
     output: List[int] = [0] * n
     output[0] = 0
-    cur_interval_ind = 0
+    cur_arc_ind = 0
     for seq_ind in range(1, n):
-        start, end = intervals[cur_interval_ind]
+        start, end = arcs[cur_arc_ind]
 
         if seq_ind == end:
             output[seq_ind] = -sum(output[start + 1 : end]) - (end - start - 1)
-            cur_interval_ind += 1
-            if cur_interval_ind >= len(intervals):
+            cur_arc_ind += 1
+            if cur_arc_ind >= len(arcs):
                 break
 
     return output
 
 
-def insert_normalizer_interval_solver(
-    n: int, intervals: List[Tuple[int, int]]
+def homogeneous_arc_solver(
+    n: int, arcs: List[Tuple[int, int]]
 ) -> List[List[int]]:
     """
-    For each index i in 0..n-1, solve for an O-insertion with a forced positive entry at i and exactly 1 O per interval.
+    For each index i in 0..n-1, solve for an O-insertion with a forced positive entry at i and exactly 1 O per arc.
 
     Args:
         n: number of insertion positions; one solution vector is produced per index.
-        intervals: non-nesting interval matching sorted by ending position.
+        arcs: sorted interleaving arcs.
 
     Returns:
         A list of n insertion vectors (each of length n). The i-th vector has a positive
-        entry at index i and satisfies the constraint that each interval contains exactly 1 O.
+        entry at index i and satisfies the constraint that each arc contains exactly 1 O.
 
     Example:
-        >>> insert_normalizer_interval_solver(4, [(0, 3)])
+        >>> homogeneous_arc_solver(4, [(0, 3)])
         [[1, 0, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
     """
-    assert intervals
+    assert arcs
 
     output = []
     for positive_ind in range(n):
@@ -266,15 +242,15 @@ def insert_normalizer_interval_solver(
         left_most = positive_ind
         right_most = positive_ind
 
-        for interval in intervals:
-            start, end = interval
+        for arc in arcs:
+            start, end = arc
             if right_most <= start:
                 insertion[end] += 1
                 right_most = end
 
-        for interval in intervals[::-1]:
+        for arc in arcs[::-1]:
 
-            start, end = interval
+            start, end = arc
             if end < left_most:
                 insertion[start + 1] += 1
                 left_most = start + 1
@@ -283,32 +259,30 @@ def insert_normalizer_interval_solver(
     return output
 
 
-def ABXseqST_insertion_solver(ABXseqST: str) -> Tuple[str, int]:
+def ABXseqV_insertion_solver(ABXseqV: str) -> Tuple[str, int]:
     """
-    Insert O's into an ABX-seq with starter at the beginning to produce a valid ABXO-seq with starter at the beginning, and return the jump length.
-
-    Extends insert_negative_interval_solver to guarantee non-negative insertion counts by
-    adding multiples of normalizer vectors. The jump length is described in th epaper.
+    Insert O's into an ABX-seq with valley at the beginning to produce a shift-compatible
+    ABXO-seq with valley at the beginning, and return the shift offset.
 
     Args:
-        ABXseqST: an ABX-seqST.
+        ABXseqV: an ABX-seq with valley at the first index.
 
     Returns:
-        A tuple (result, jump) where result is the ABXO-seqST with O's inserted.
+        A tuple (result, offset) where result is the ABXO-seqV with O's inserted.
 
     Example:
-        >>> ABXseqST_insertion_solver("AABXB")
+        >>> ABXseqV_insertion_solver("AABXB")
         ('AABXOB', 2)
     """
-    assert_ABXseq(ABXseqST)
-    assert_seqST(ABXseqST)
-    intervals = ABXseqST_get_interval(ABXseqST)
-    n = len(ABXseqST)
+    assert_ABXseq(ABXseqV)
+    assert_seqV(ABXseqV)
+    arcs = ABXseqV_get_arcs(ABXseqV)
+    n = len(ABXseqV)
 
-    base = np.array(insert_negative_interval_solver(n + 1, intervals))
-    normalizer = np.array(insert_normalizer_interval_solver(n + 1, intervals))
+    base = np.array(particular_arc_solver(n + 1, arcs))
+    normalizer = np.array(homogeneous_arc_solver(n + 1, arcs))
 
-    jump = 1
+    offset = 1
 
     positive_insertion = base.copy()
 
@@ -316,56 +290,56 @@ def ABXseqST_insertion_solver(ABXseqST: str) -> Tuple[str, int]:
         cur_insert = positive_insertion[ind]
         if cur_insert < 0:
             positive_insertion -= cur_insert * normalizer[ind]
-            jump -= cur_insert
+            offset -= cur_insert
 
     new_str = []
     for ind in range(n):
         new_str.extend(["O"] * positive_insertion[ind])
-        new_str.append(ABXseqST[ind])
+        new_str.append(ABXseqV[ind])
     new_str.extend(["O"] * positive_insertion[n])
 
-    return "".join(new_str), int(jump)
+    return "".join(new_str), int(offset)
 
 
 def ABXseq_solver(ABXseq: str) -> Tuple[str, int]:
     """
-    Insert O's into an ABX-sequence to produce a valid ABXO-sequence, and return the jump length.
+    Insert O's into an ABX-sequence to produce a shift-compatible ABXO-sequence
+    and return the shift offset.
 
-    Same as ABXseqST_insertion_solver but the starter need not be at the beginning. Internally
-    shifts to the starter, solves, then rotates the result back to match the original starting position.
+    Same as ABXseqV_insertion_solver but may not start with a valley.
 
     Args:
         ABXseq: an ABX-sequence.
 
     Returns:
-        A tuple (result, jump) where result is the ABXO-sequence with O's inserted, and
-        jump is the number of O's inserted (reading step size).
+        A tuple (result, offset) where result is the ABXO-sequence with O's inserted, and
+        offset is the shift offset.
 
     Example:
         >>> ABXseq_solver("BAXAB")
         ('BAOXAB', 2)
     """
     assert_ABXseq(ABXseq)
-    ABXseqST, start_ind = ABXseq_to_ABXseqST(ABXseq)
-    valid_ABXseqST, jump = ABXseqST_insertion_solver(ABXseqST)
-    corresponding_start_ind = len(valid_ABXseqST)
+    ABXseqV, start_ind = ABXseq_to_ABXseqV(ABXseq)
+    compatible_ABXseqV, offset = ABXseqV_insertion_solver(ABXseqV)
+    corresponding_start_ind = len(compatible_ABXseqV)
     cntr = 0
     while cntr < start_ind:
         corresponding_start_ind -= 1
-        if valid_ABXseqST[corresponding_start_ind] != "O":
+        if compatible_ABXseqV[corresponding_start_ind] != "O":
             cntr += 1
 
-    valid_ABXseq = (
-        valid_ABXseqST[corresponding_start_ind:]
-        + valid_ABXseqST[:corresponding_start_ind]
+    compatible_ABXseq = (
+        compatible_ABXseqV[corresponding_start_ind:]
+        + compatible_ABXseqV[:corresponding_start_ind]
     )
 
-    return valid_ABXseq, jump
+    return compatible_ABXseq, offset
 
 
 def ABXOseq_solver(ABXOseq: str) -> Tuple[str, int]:
     """
-    Insert O's into an ABXO-sequence to produce a valid ABXO-sequence, and return the jump length.
+    Insert O's into an ABXO-sequence to produce a compatible ABXO-sequence, and return the offset length.
 
     Same as ABXseq_solver but accepts an ABXO-sequence as input. The existing O's are stripped
     before solving and redistributed uniformly around the result.
@@ -374,8 +348,8 @@ def ABXOseq_solver(ABXOseq: str) -> Tuple[str, int]:
         ABXOseq: an ABXO-sequence.
 
     Returns:
-        A tuple (result, jump) where result is the output ABXO-sequence with O's inserted, and
-        jump is the reading step size.
+        A tuple (result, offset) where result is the output ABXO-sequence with O's inserted, and
+        offset is the shift offset.
 
     Example:
         >>> ABXOseq_solver("OAB")
@@ -396,23 +370,23 @@ def ABXOseq_solver(ABXOseq: str) -> Tuple[str, int]:
     ABXseq = "".join(ABXseq)
 
     if ABXseq != "":
-        valid_ABXseq, jump = ABXseq_solver(ABXseq)
+        compatible_ABXseq, offset = ABXseq_solver(ABXseq)
     else:
-        valid_ABXseq, jump = "", 0
-    valid_ABXOseq = []
+        compatible_ABXseq, offset = "", 0
+    compatible_ABXOseq = []
 
-    if len(valid_ABXseq) != 0:
-        valid_ABXOseq.extend(["O"] * max_consecutive_zero)
-        for letter in valid_ABXseq:
-            valid_ABXOseq.append(letter)
-            valid_ABXOseq.extend(["O"] * 2 * max_consecutive_zero)
+    if len(compatible_ABXseq) != 0:
+        compatible_ABXOseq.extend(["O"] * max_consecutive_zero)
+        for letter in compatible_ABXseq:
+            compatible_ABXOseq.append(letter)
+            compatible_ABXOseq.extend(["O"] * 2 * max_consecutive_zero)
         for _ in range(max_consecutive_zero):
-            valid_ABXOseq.pop()
+            compatible_ABXOseq.pop()
     else:
-        valid_ABXOseq.extend(["O"] * max_consecutive_zero)
+        compatible_ABXOseq.extend(["O"] * max_consecutive_zero)
 
-    valid_ABXOseq = "".join(valid_ABXOseq)
-    return valid_ABXOseq, jump * (2 * max_consecutive_zero + 1)
+    compatible_ABXOseq = "".join(compatible_ABXOseq)
+    return compatible_ABXOseq, offset * (2 * max_consecutive_zero + 1)
 
 
 def cyclic_equalizer(u: str, v: str) -> Tuple[str, str, int]:
@@ -440,9 +414,9 @@ def cyclic_equalizer(u: str, v: str) -> Tuple[str, str, int]:
     if u == "":
         return "", "", 0
     ABXOseq = encoder(u, v)
-    valid_ABXOseq, jump = ABXOseq_solver(ABXOseq)
-    u1, v1 = decoder(valid_ABXOseq)
+    compatible_ABXOseq, offset = ABXOseq_solver(ABXOseq)
+    u1, v1 = decoder(compatible_ABXOseq)
     n = len(u1)
-    offset = ((-jump % n) + n) % n
+    offset = ((-offset % n) + n) % n
 
     return u1, v1, offset

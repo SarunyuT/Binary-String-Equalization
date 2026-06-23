@@ -109,7 +109,7 @@ def test_arcs_neg():
 
 
 def test_ABX_solver():
-    """ABXseq_solver produces a compatible ABXO-sequence whose decoded strings are cyclic with the correct offset."""
+    """ABXseq_solver produces a shift-compatible ABXO-sequence whose decoded strings are cyclic with the correct offset."""
     for ABXseq in ["AAXAXXBXBABB", "ABXAB"]:
         compatible_ABXseqV, jump = ABXseq_solver(ABXseq)
         U, V = decoder(compatible_ABXseqV)

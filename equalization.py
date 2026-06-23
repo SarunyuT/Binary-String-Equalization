@@ -153,7 +153,7 @@ def ABXseqV_get_arcs(ABXseqV: str) -> List[Tuple[int, int]]:
         A list of (start, end) index pairs representing the arc matching.
 
     Example:
-        >>> ABXseqV_get_arc("XAB")
+        >>> ABXseqV_get_arcs("XAB")
         [(0, 2), (1, 3)]
     """
     assert_ABXseq(ABXseqV)
@@ -183,16 +183,18 @@ def ABXseqV_get_arcs(ABXseqV: str) -> List[Tuple[int, int]]:
 
 def particular_arc_solver(n: int, arcs) -> List[int]:
     """
-    Solve for the O-insertion counts (possibly negative) such that each arc contains 0 characters.
+    Find a particular solution b' (Theorem 7 Step 1) with d=0.
+
+    For each arc (ik, jk) the equation ck + sum(b[ik+1 : jk+1]) = 0 is satisfied,
+    where ck = jk - ik - 1 is the original arc length minus 1. Values may be
+    negative; combine with homogeneous_arc_solver to get a non-negative solution.
 
     Args:
         n: length of the output list.
         arcs: sorted interleaving arcs.
 
     Returns:
-        A list of n integers where entry i is the number of O's to insert before position i.
-        Values may be negative; combine with insert_normalizer_arc_solver to get a compatible
-        non-negative solution.
+        A list of n integers where entry i is the O-insertion count before position i.
 
     Example:
         >>> particular_arc_solver(4, [(0, 3)])
@@ -339,10 +341,10 @@ def ABXseq_solver(ABXseq: str) -> Tuple[str, int]:
 
 def ABXOseq_solver(ABXOseq: str) -> Tuple[str, int]:
     """
-    Insert O's into an ABXO-sequence to produce a compatible ABXO-sequence, and return the offset length.
+    Insert O's into an ABXO-sequence to produce a shift-compatible ABXO-sequence, and return the offset.
 
-    Same as ABXseq_solver but accepts an ABXO-sequence as input. The existing O's are stripped
-    before solving and redistributed uniformly around the result.
+    Implements Theorem 11: strips the existing O's (recording the maximal O-run length lO),
+    equalizes the remaining ABX-sequence, then reinserts lO copies of O after each character.
 
     Args:
         ABXOseq: an ABXO-sequence.

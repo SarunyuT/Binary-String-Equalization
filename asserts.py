@@ -146,7 +146,7 @@ def assert_seqV(seq: str) -> None:
 
 def assert_intleave_arcs(arcs: List[Tuple[int, int]]) -> None:
     """
-    Assert that it is a squence interleaving arcs sorted by ending position.
+    Assert that it is a sequence of interleaving arcs sorted by starting and ending position.
 
     Args:
         arcs: list of (start, end) pairs to validate.
@@ -167,7 +167,7 @@ def assert_intleave_arcs(arcs: List[Tuple[int, int]]) -> None:
 
 def assert_compatible_binary(U: str, V: str) -> None:
     """
-    Assert that U and V are compatible binary strings. (have the same hamming weight)
+    Assert that U and V are compatible binary strings (have the same Hamming weight).
 
     Args:
         U, V: strings to validate.

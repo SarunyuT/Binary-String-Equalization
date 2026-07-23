@@ -26,16 +26,18 @@ Equal Hamming weight becomes $|s|_A = |s|_B$ (an ABXO-sequence), inserting a 0 i
 ### Stage 1 — AB-sequences (Theorem 8)
 
 1. **Rotate to a valley** (`valley_finder_ABseq`): find an index where every cyclic prefix has at least as many A's as B's (Definition 9, Lemma 1), and rotate the sequence to start there.
-2. **Build interleaving arcs** (`ABXseqV_get_arcs`): pair the $k$-th A with the $k$-th B, producing a sequence of non-crossing arcs (Algorithm 1, Theorem 5).
+2. **Build interleaving arcs** (`ABXseqV_get_arcs`): pair the $k$-th A with the $k$-th B, producing a sequence of interleaving arcs (Algorithm 1, Theorem 5).
 3. **Insert O's** (`ABXseqV_insertion_solver`): solve the linear system from Theorem 7 — find a particular solution $b'$ with $d=0$ (`particular_arc_solver`) and homogeneous solutions with one O per arc (`homogeneous_arc_solver`), then combine them to a non-negative solution. The common arc length $d$ becomes the shift offset.
 
 ### Stage 2 — ABX-sequences (Theorem 10)
 
-Expand each X to the pair BA (`ABXseq_to_ABXseqV`), run the AB-sequence construction, then contract the BA pairs back to X. No O is inserted between a BA pair, so the contraction is always valid (Remark 3).
+Expand each X to the pair BA (`ABXseq_to_ABXseqV`), run the AB-sequence construction, then contract the BA pairs back to X. No O is inserted between a BA pair, so the contraction is always valid (see the proof of Theorem 10).
 
 ### Stage 3 — ABXO-sequences (Theorem 11)
 
-Let $\ell_O$ be the maximal run of O in $s$ (`max_consecutive_zero` in code). Strip all O's, equalize the remaining ABX-sequence with offset $d$, then reinsert $\ell_O$ copies of O after every character. The resulting shift offset is $(\ell_O + 1) \times d$.
+Let $\ell_O$ be the length of the longest run of O in $s$ (`max_consecutive_zero` in code). Strip all O's, equalize the remaining ABX-sequence with offset $d$, then reinsert copies of O around every character.
+
+The paper (Theorem 11) first rotates $s$ to start with a non-O letter and reinserts $\ell_O$ copies of O after every character, giving offset $(\ell_O + 1) \times d$. The code skips the rotation: it instead reinserts $2\ell_O$ copies of O between consecutive characters ($\ell_O$ at each end), giving offset $(2\ell_O + 1) \times d$. Both constructions accommodate the original O-runs.
 
 ## Modules
 
@@ -70,4 +72,4 @@ pytest test.py
 
 ## Complexity
 
-The output length is at most $O(n^2 \cdot 2^{n/2})$ for AB-sequences (Remark 2), $O(n^2 \cdot 2^n)$ for ABX-sequences, and $O(n^3 \cdot 2^n)$ for ABXO-sequences. Whether this bound is tight is left open (Problem 1).
+For AB-sequences, the constructive bound on the output length is $O(n^3 \cdot 2^{n/2})$ (Remark 2); the ABX and ABXO stages increase this by polynomial factors. The paper also proves a stronger, less constructive $O(n^4)$ bound (Remark 3, Appendix A), which this code does not implement. Whether these bounds are tight is left open (Problem 1).

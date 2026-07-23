@@ -7,7 +7,7 @@ from itertools import combinations, product
 from asserts import assert_simultaneous_insertion
 
 
-def generate_u_v(n: int) -> Generator[Tuple[str, str]]:
+def generate_u_v(n: int) -> Generator[Tuple[str, str], None, None]:
     """
     Generate all pairs of compatible binary strings of length n.
 
